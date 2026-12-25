@@ -32,6 +32,7 @@
         <div class="tiles">
           <button class="tile" data-go="wind"><span class="tile-icon">↗</span><b>Ветер</b><small>Боковая и продольная составляющие</small></button>
           <button class="tile" data-go="flight"><span class="tile-icon">⌁</span><b>Полёт</b><small>Время, скорость, топливо</small></button>
+          <button class="tile" data-go="loading"><span class="tile-icon">⚖</span><b>Загрузка</b><small>Масса и контроль центровки</small></button>
           <button class="tile" data-go="weather"><span class="tile-icon">☁</span><b>Погода</b><small>Расшифровка METAR / TAF</small></button>
           <button class="tile" data-go="checklist"><span class="tile-icon">✓</span><b>Чек-листы</b><small>Личный контроль подготовки</small></button>
           <button class="tile" data-go="emergency"><span class="tile-icon">!</span><b>Особые случаи</b><small>Отдельный раздел РЛЭ</small></button>
@@ -66,6 +67,29 @@
           <button id="flightCalc" class="primary-btn full">Рассчитать</button>
         </div>
         <div id="flightResult" class="result-card empty">Расчёт носит планировочный характер. Учитывай ветер по участкам маршрута и утверждённые нормы.</div>
+      </section>
+
+      <section id="loading" class="view">
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Загрузка и масса</h2><p>Ан-2 · колёсное шасси · пассажирский / грузовой вариант</p></div></div>
+        <div class="alert-card"><b>Сначала данные конкретного борта</b><p>Массу пустого самолёта и исходную центровку бери из формуляра с учётом доработок. Центровку по этому экрану не вычисляем: её нужно определить по применимому центровочному графику данного самолёта.</p></div>
+        <div class="panel">
+          <div class="section-caption">Масса по данным формуляра и загрузки</div>
+          <div class="form-grid">
+            <div class="field"><label for="emptyMass">Масса пустого / снаряжённого, кг</label><input id="emptyMass" type="number" min="0" step="1" placeholder="Из формуляра"></div>
+            <div class="field"><label for="equipmentMass">Доп. оборудование, кг</label><input id="equipmentMass" type="number" min="0" step="1" value="0"></div>
+            <div class="field"><label for="oilMass">Масло, кг</label><input id="oilMass" type="number" min="0" step="1" placeholder="Фактически"></div>
+            <div class="field"><label for="crewMass">Экипаж всего, кг</label><input id="crewMass" type="number" min="0" step="1" placeholder="Фактически"></div>
+            <div class="field"><label for="paxMass">Пассажиры всего, кг</label><input id="paxMass" type="number" min="0" step="1" value="0"></div>
+            <div class="field"><label for="baggageMass">Багаж, кг</label><input id="baggageMass" type="number" min="0" step="1" value="0"></div>
+            <div class="field"><label for="cargoMass">Прочий коммерческий груз, кг</label><input id="cargoMass" type="number" min="0" step="1" value="0"></div>
+            <div class="field"><label for="fuelMass">Топливо, кг</label><input id="fuelMass" type="number" min="0" step="1" placeholder="Именно масса"></div>
+            <div class="field"><label for="paxCount">Количество пассажиров</label><input id="paxCount" type="number" min="0" max="12" step="1" value="0"></div>
+            <div class="field"><label for="cgValue">Центровка по графику, % САХ</label><input id="cgValue" type="number" min="0" max="100" step="0.1" placeholder="Внести результат ЦГ"></div>
+          </div>
+          <button id="massCalc" class="primary-btn full" style="margin-top:14px">Проверить загрузку</button>
+          <div id="massResult" class="result-card empty" style="margin-top:12px">Введи данные загрузки. Расчёт начнётся после нажатия кнопки.</div>
+        </div>
+        <div class="notice"><b>Контрольные значения из РЛЭ</b><p>Для пассажирского и грузового вариантов в рассматриваемом РЛЭ указана максимальная взлётная масса 5500 кг, коммерческая загрузка — не более 1500 кг, пассажиров — не более 12. Допустимая центровка для колёсного шасси: 17,2–33 % САХ; рекомендуемый диапазон: 23–28 % САХ. Эти пределы не заменяют ограничения конкретного борта, ВПП и условий эксплуатации.</p></div>
       </section>
 
       <section id="weather" class="view">

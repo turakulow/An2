@@ -78,3 +78,31 @@ $('resetChecks').addEventListener('click',()=>{checks=checks.map(c=>({...c,done:
 renderChecks();
 
 if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+// Loading worksheet: mass arithmetic and RLE limit checks.
+const massIds=['emptyMass','equipmentMass','oilMass','crewMass','paxMass','baggageMass','cargoMass','fuelMass'];
+$('massCalc').addEventListener('click',()=>{
+  const raw=Object.fromEntries(massIds.map(id=>[id,$(id).value.trim()]));
+  const paxCount=$('paxCount').value.trim();
+  const cgRaw=$('cgValue').value.trim();
+  const required=['emptyMass','oilMass','crewMass','fuelMass'];
+  if(required.some(id=>raw[id]==='')||paxCount===''||massIds.some(id=>raw[id]!==''&&(!Number.isFinite(Number(raw[id]))||Number(raw[id])<0))||!Number.isInteger(Number(paxCount))||Number(paxCount)<0){
+    $('massResult').className='result-card empty';$('massResult').textContent='Заполни массу пустого самолёта, масло, экипаж, топливо и количество пассажиров. Массы должны быть неотрицательными числами в килограммах.';return;
+  }
+  const v=Object.fromEntries(massIds.map(id=>[id,raw[id]===''?0:Number(raw[id])]));
+  const total=massIds.reduce((sum,id)=>sum+v[id],0);
+  const commercial=v.paxMass+v.baggageMass+v.cargoMass;
+  const cg=cgRaw===''?null:Number(cgRaw);
+  if(cgRaw!==''&&(!Number.isFinite(cg)||cg<0||cg>100)){$('massResult').className='result-card empty';$('massResult').textContent='Проверь значение центровки: введи результат центровочного графика в % САХ.';return;}
+  const checks=[];
+  checks.push(total<=5500?'Масса не превышает общий предел 5500 кг из РЛЭ.':`Превышен предел 5500 кг на ${(total-5500).toFixed(0)} кг.`);
+  checks.push(commercial<=1500?'Коммерческая загрузка не превышает 1500 кг.':`Коммерческая загрузка превышает 1500 кг на ${(commercial-1500).toFixed(0)} кг.`);
+  checks.push(Number(paxCount)<=12?'Количество пассажиров не превышает 12.':'Количество пассажиров превышает 12.');
+  if(cg===null)checks.push('Центровка не проверена: внеси значение, полученное по центровочному графику именно этого борта.');
+  else if(cg<17.2||cg>33)checks.push(`Центровка ${cg.toFixed(1)} % САХ вне пределов 17,2–33 % САХ для колёсного шасси.`);
+  else if(cg<23||cg>28)checks.push(`Центровка ${cg.toFixed(1)} % САХ в допустимых пределах, но вне рекомендуемого диапазона 23–28 % САХ.`);
+  else checks.push(`Центровка ${cg.toFixed(1)} % САХ внутри рекомендуемого диапазона 23–28 % САХ.`);
+  const issues=checks.filter(x=>/Превышен|превышает|вне пределов|не проверена/.test(x));
+  $('massResult').className='result-card';
+  $('massResult').innerHTML=`<div class="result-title">Итог загрузки — арифметическая проверка</div><div class="mass-summary"><div class="metric"><small>Расчётная масса</small><strong>${total.toFixed(0)} кг</strong></div><div class="metric"><small>Коммерческая загрузка</small><strong>${commercial.toFixed(0)} кг</strong></div></div><div class="status-line ${issues.length?'warn':'good'}">${checks.map(x=>`<p>• ${x}</p>`).join('')}</div><div class="result-note">Не является разрешением на вылет. Не учитывает возможные более строгие ограничения конкретного самолёта, аэродрома, состояния ВПП, температуры, высоты и других условий. Значение центровки введено вручную по ЦГ; программа его не рассчитывает.</div>`;
+});

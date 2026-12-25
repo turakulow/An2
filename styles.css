@@ -9,3 +9,17 @@
 .emergency-list summary b{font-size:13px;padding-right:24px}
 .emergency-list summary small{font-size:10px;color:var(--accent)}
 .emergency-list details p{font-size:11px;line-height:1.55;color:var(--muted);margin:10px 0 2px}
+
+/* Loading and mass worksheet */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-grid .field{min-width:0}
+.form-grid label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+.form-grid input{width:100%;min-width:0}
+.section-caption{font-size:13px;font-weight:700;color:var(--accent);margin:16px 0 8px}
+.mass-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mass-summary .metric{background:var(--surface-2);border-radius:12px;padding:12px}
+.mass-summary small{display:block;color:var(--muted);font-size:11px}
+.mass-summary strong{display:block;font-size:20px;margin-top:4px}
+.status-line{padding:12px;border-radius:12px;background:var(--surface-2);margin-top:10px;font-size:13px;line-height:1.45}
+.status-line.warn{border:1px solid #b7791f}.status-line.good{border:1px solid #32845b}
+@media(max-width:360px){.form-grid{grid-template-columns:1fr}}
