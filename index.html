@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101923">
+  <meta name="description" content="Рабочий помощник пилота Ан-2: расчёты, планирование, погода, чек-листы и справочник.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <title>AN-2 Flight Desk</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">FLIGHT DESK · AN-2</div>
+        <h1>Помощник пилота</h1>
+        <p class="subhead">Колёсное шасси · без сельхозоборудования</p>
+      </div>
+      <div class="status-dot" title="Локальное приложение"></div>
+    </header>
+
+    <main>
+      <section id="home" class="view active">
+        <div class="hero-card">
+          <div class="hero-label">РАБОЧАЯ ПАНЕЛЬ</div>
+          <h2>Подготовка к полёту</h2>
+          <p>Быстрый доступ к расчётам и инструментам. Вводимые данные сохраняются на этом устройстве.</p>
+          <button class="primary-btn" data-go="wind">Рассчитать ветер <span>→</span></button>
+        </div>
+        <div class="section-heading"><span>Инструменты</span><small>Быстрый доступ</small></div>
+        <div class="tiles">
+          <button class="tile" data-go="wind"><span class="tile-icon">↗</span><b>Ветер</b><small>Боковая и продольная составляющие</small></button>
+          <button class="tile" data-go="flight"><span class="tile-icon">⌁</span><b>Полёт</b><small>Время, скорость, топливо</small></button>
+          <button class="tile" data-go="weather"><span class="tile-icon">☁</span><b>Погода</b><small>Расшифровка METAR / TAF</small></button>
+          <button class="tile" data-go="checklist"><span class="tile-icon">✓</span><b>Чек-листы</b><small>Личный контроль подготовки</small></button>
+          <button class="tile" data-go="emergency"><span class="tile-icon">!</span><b>Особые случаи</b><small>Отдельный раздел РЛЭ</small></button>
+          <button class="tile" data-go="reference"><span class="tile-icon">▤</span><b>Справочник</b><small>Дополнительная информация</small></button>
+        </div>
+        <div class="notice"><b>Важно</b><p>Приложение — вспомогательный инструмент. Оно не заменяет действующее РЛЭ, карты, метеодокументы, утверждённые процедуры и расчёты экипажа.</p></div>
+      </section>
+
+      <section id="wind" class="view">
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Расчёт ветра</h2><p>Составляющие относительно ВПП</p></div></div>
+        <div class="panel">
+          <label>Направление ВПП, °</label>
+          <input id="runway" type="number" min="1" max="360" placeholder="Например, 100">
+          <label>Направление ветра, °</label>
+          <input id="windDir" type="number" min="0" max="360" placeholder="Например, 190">
+          <label>Скорость ветра, м/с</label>
+          <input id="windSpeed" type="number" min="0" step="0.1" placeholder="Например, 8">
+          <button id="windCalc" class="primary-btn full">Рассчитать</button>
+        </div>
+        <div id="windResult" class="result-card empty">Введи направление ВПП и ветер из ATIS / метеосводки.</div>
+        <div class="hint">Положительная продольная составляющая — встречная. Отрицательная — попутная. Боковая составляющая показывается по модулю и со стороны, откуда дует ветер.</div>
+      </section>
+
+      <section id="flight" class="view">
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Расчёт полёта</h2><p>Время, путевая скорость и топливо</p></div></div>
+        <div class="panel">
+          <label>Расстояние, км</label><input id="distance" type="number" min="0" step="0.1" placeholder="Например, 180">
+          <label>Воздушная скорость, км/ч</label><input id="tas" type="number" min="1" step="1" placeholder="Например, 180">
+          <label>Ветер вдоль маршрута, км/ч</label><input id="alongWind" type="number" step="1" placeholder="Положительное — попутный">
+          <label>Расход топлива, л/ч <span class="optional">если известен</span></label><input id="fuelRate" type="number" min="0" step="0.1" placeholder="Введи расход">
+          <label>Запас топлива на борту, л <span class="optional">если известен</span></label><input id="fuelOnboard" type="number" min="0" step="1" placeholder="Введи количество">
+          <button id="flightCalc" class="primary-btn full">Рассчитать</button>
+        </div>
+        <div id="flightResult" class="result-card empty">Расчёт носит планировочный характер. Учитывай ветер по участкам маршрута и утверждённые нормы.</div>
+      </section>
+
+      <section id="weather" class="view">
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Метео-помощник</h2><p>Быстрый разбор METAR / TAF</p></div></div>
+        <div class="panel">
+          <label>Вставь METAR или TAF</label>
+          <textarea id="metarInput" rows="4" placeholder="Например: UUUU 251030Z 24006MPS 9999 SCT020 02/M01 Q1006"></textarea>
+          <button id="metarParse" class="primary-btn full">Разобрать основные группы</button>
+        </div>
+        <div id="metarResult" class="result-card empty">Покажет распознанные группы. Автоматическая расшифровка не заменяет официальную метеосводку.</div>
+      </section>
+
+      <section id="checklist" class="view">
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Личный чек-лист</h2><p>Настраиваемый список подготовки</p></div></div>
+        <div class="notice"><b>Не официальный контрольный лист</b><p>Это пользовательские заметки. Состав и порядок действий сверяй с утверждённой документацией и процедурами эксплуатанта.</p></div>
+        <div class="panel">
+          <div id="checkItems"></div>
+          <div class="inline-form"><input id="newCheck" placeholder="Добавить свой пункт"><button id="addCheck">＋</button></div>
+          <button id="resetChecks" class="secondary-btn full">Сбросить отметки</button>
+        </div>
+      </section>
+
+      <section id="emergency" class="view">
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Особые случаи</h2><p>Раздел 5 РЛЭ Ан-2</p></div></div>
+        <div class="alert-card"><b>Сверяйся с экземпляром РЛЭ на борту</b><p>Ниже — навигация по главе 5 загруженного РЛЭ. Это справочная навигация, а не замена утверждённых процедур. Перед использованием сверяй редакцию, применимость к конкретному борту и оригинальную страницу.</p></div>
+        <div class="panel">
+          <h3>Глава 5 · Особые случаи полёта</h3>
+          <p class="result-note">Печатные страницы РЛЭ указаны в названиях. Скан главы в загруженном PDF расположен примерно на страницах файла 145–155.</p>
+          <div class="emergency-list">
+            <details open><summary><b>Отказ двигателя на взлёте</b><small>РЛЭ, стр. 93–94</small></summary><p>Тема включает действия при отказе после отрыва, ограничения по возможности посадки перед собой, а также особенности выбора направления при отказе после начала разворота.</p></details>
+            <details><summary><b>Неисправности двигателя в полёте</b><small>РЛЭ, стр. 94–94/1</small></summary><p>В подразделе рассматриваются тряска двигателя, снижение мощности, падение давления масла, превышение частоты вращения и сигнал «Стружка в масле».</p></details>
+            <details><summary><b>Отказ управления воздушным винтом АВ-2</b><small>РЛЭ, стр. 94/1</small></summary><p>Отдельный подраздел о самопроизвольном изменении частоты вращения и отказе управления винтом.</p></details>
+            <details><summary><b>Неисправность управления самолётом</b><small>РЛЭ, стр. 94/2–95</small></summary><p>Рассматриваются повреждения проводки управления и самопроизвольное отклонение триммеров.</p></details>
+            <details><summary><b>Вынужденная посадка самолёта</b><small>РЛЭ, стр. 95</small></summary><p>Раздел описывает распределение обязанностей экипажа и общие положения вынужденной посадки.</p></details>
+            <details><summary><b>Обрыв ленты-расчалки бипланной коробки крыла</b><small>РЛЭ, стр. 95</small></summary><p>Отдельная процедура при повреждении несущей или поддерживающей ленты-расчалки.</p></details>
+            <details><summary><b>Пожар на двигателе в воздухе</b><small>РЛЭ, стр. 96</small></summary><p>Включает действия экипажа при пожаре двигателя; в тексте есть отдельное дополнение для варианта выполнения АХР без второго пилота.</p></details>
+            <details><summary><b>Пожар на самолёте в воздухе</b><small>РЛЭ, стр. 96</small></summary><p>Рассматриваются обнаружение очага, тушение и действия при дымлении или неисправности бортовой электросети.</p></details>
+            <details><summary><b>Запах бензина и падение давления топлива</b><small>РЛЭ, стр. 96/1</small></summary><p>Отдельный случай, требующий сверки с оригинальным текстом и комплектацией самолёта.</p></details>
+            <details><summary><b>Отказ генератора</b><small>РЛЭ, стр. 96/1</small></summary><p>Рассматриваются признаки отказа и перечень потребителей, упомянутый в руководстве.</p></details>
+            <details><summary><b>Интенсивная турбулентность и кучево-дождевые облака</b><small>РЛЭ, стр. 96/1–96/2</small></summary><p>Действия при непреднамеренном попадании в зоны интенсивной турбулентности.</p></details>
+            <details><summary><b>Неустойчивый ветровой режим</b><small>РЛЭ, стр. 97</small></summary><p>Отдельный подраздел о взлёте и посадке при неустойчивом ветре.</p></details>
+            <details><summary><b>Обледенение</b><small>РЛЭ, стр. 97</small></summary><p>Действия экипажа при непреднамеренном попадании в условия обледенения.</p></details>
+            <details><summary><b>Отказы систем полного и статического давления</b><small>РЛЭ, стр. 97–99</small></summary><p>Признаки закупорки или обледенения приёмника полного давления и статической системы, а также действия экипажа.</p></details>
+          </div>
+        </div>
+        <div class="notice"><b>Важно для следующей редакции</b><p>В загруженном файле отдельные страницы главы 5 заменены вклеенными листами изменений. При дальнейшем переносе процедур нужно сверить сканы страниц и не полагаться только на OCR-текст.</p></div>
+      </section>
+
+      <section id="reference" class="view">
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Справочник</h2><p>Дополнительные материалы</p></div></div>
+        <div class="panel">
+          <div class="placeholder-row"><span>РЛЭ</span><div><b>Остальные главы РЛЭ</b><small>Краткие справочные карточки и ссылки на страницы</small></div></div>
+          <div class="placeholder-row"><span>АН-2</span><div><b>Системы и оборудование</b><small>Справочная информация по мере наполнения</small></div></div>
+          <div class="placeholder-row"><span>★</span><div><b>Избранное</b><small>Сохранённые пользователем заметки</small></div></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-go="home"><span>⌂</span><small>Главная</small></button>
+      <button class="nav-item" data-go="wind"><span>↗</span><small>Ветер</small></button>
+      <button class="nav-item" data-go="flight"><span>⌁</span><small>Полёт</small></button>
+      <button class="nav-item" data-go="emergency"><span>!</span><small>Особые</small></button>
+    </nav>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

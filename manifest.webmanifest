@@ -1,0 +1,11 @@
+{
+  "name": "AN-2 Flight Desk — Помощник пилота",
+  "short_name": "AN-2 Desk",
+  "description": "Вспомогательное приложение пилота Ан-2",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b121a",
+  "theme_color": "#101923",
+  "lang": "ru",
+  "icons": []
+}
