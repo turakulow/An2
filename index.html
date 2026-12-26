@@ -32,6 +32,7 @@
         <div class="tiles">
           <button class="tile" data-go="wind"><span class="tile-icon">↗</span><b>Ветер</b><small>Боковая и продольная составляющие</small></button>
           <button class="tile" data-go="flight"><span class="tile-icon">⌁</span><b>Полёт</b><small>Время, скорость, топливо</small></button>
+          <button class="tile" data-go="route"><span class="tile-icon">⌖</span><b>Маршрутный журнал</b><small>Участки, курсы, ветер, время и топливо</small></button>
           <button class="tile" data-go="loading"><span class="tile-icon">⚖</span><b>Загрузка</b><small>Масса и контроль центровки</small></button>
           <button class="tile" data-go="weather"><span class="tile-icon">☁</span><b>Погода</b><small>Расшифровка METAR / TAF</small></button>
           <button class="tile" data-go="checklist"><span class="tile-icon">✓</span><b>Чек-листы</b><small>Личный контроль подготовки</small></button>
@@ -67,6 +68,29 @@
           <button id="flightCalc" class="primary-btn full">Рассчитать</button>
         </div>
         <div id="flightResult" class="result-card empty">Расчёт носит планировочный характер. Учитывай ветер по участкам маршрута и утверждённые нормы.</div>
+      </section>
+
+      <section id="route" class="view">
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Маршрутный журнал</h2><p>Navigation Log · расчёт по участкам</p></div></div>
+        <div class="alert-card"><b>Планировочный расчёт</b><p>Вводи проверенные данные маршрута, истинные путевые линии, магнитное склонение, ветер и выбранную TAS. Расчёт не строит маршрут по координатам и не заменяет карту, навигационную подготовку или утверждённый Navigation Log.</p></div>
+        <div class="panel">
+          <div class="form-grid">
+            <div class="field"><label for="routeFrom">Аэродром вылета</label><input id="routeFrom" placeholder="Например, Кучаны"></div>
+            <div class="field"><label for="routeTo">Аэродром посадки</label><input id="routeTo" placeholder="Например, Емва"></div>
+            <div class="field"><label for="routeFuel">Топливо перед запуском, л</label><input id="routeFuel" type="number" min="0" step="1" placeholder="Фактическое количество"></div>
+            <div class="field"><label for="routeReserve">Плановый резерв, л</label><input id="routeReserve" type="number" min="0" step="1" placeholder="По применимым нормам"></div>
+            <div class="field"><label for="routeTas">TAS, км/ч <span class="optional">по выбранному режиму</span></label><input id="routeTas" type="number" min="1" step="1" placeholder="Например, 180"></div>
+            <div class="field"><label for="routeFlow">Расход, л/ч <span class="optional">по режиму</span></label><input id="routeFlow" type="number" min="0" step="0.1" placeholder="Ввести из расчёта РЛЭ"></div>
+          </div>
+          <div class="result-note">TAS и расход — исходные данные, а не автоматически назначенный режим двигателя. Учитывай набор, снижение, руление, ожидание и фактические условия отдельно.</div>
+        </div>
+        <div class="section-heading"><span>Участки маршрута</span><small id="routeLegCount">1 участок</small></div>
+        <div id="routeLegs"></div>
+        <button id="addLeg" class="secondary-btn full">＋ Добавить участок</button>
+        <button id="calcRoute" class="primary-btn full">Рассчитать весь маршрут</button>
+        <div id="routeResult" class="result-card empty">Добавь точки маршрута и введи параметры каждого участка. Расчёт обновит Navigation Log.</div>
+        <div class="inline-form"><button id="saveRoute" class="secondary-btn" style="flex:1">Сохранить план</button><button id="loadRoute" class="secondary-btn" style="flex:1">Загрузить план</button><button id="clearRoute" class="secondary-btn" style="flex:1">Очистить</button></div>
+        <div class="hint">Для каждого участка указывай направление ветра ОТ (метеорологическое), скорость ветра в км/ч, истинный путевой угол и восточное/западное склонение со знаком: восточное — плюс, западное — минус. В расчёте используется векторная модель постоянного ветра.</div>
       </section>
 
       <section id="loading" class="view">
@@ -152,6 +176,7 @@
       <button class="nav-item active" data-go="home"><span>⌂</span><small>Главная</small></button>
       <button class="nav-item" data-go="wind"><span>↗</span><small>Ветер</small></button>
       <button class="nav-item" data-go="flight"><span>⌁</span><small>Полёт</small></button>
+      <button class="nav-item" data-go="route"><span>⌖</span><small>Маршрут</small></button>
       <button class="nav-item" data-go="emergency"><span>!</span><small>Особые</small></button>
     </nav>
   </div>

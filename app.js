@@ -106,3 +106,80 @@ $('massCalc').addEventListener('click',()=>{
   $('massResult').className='result-card';
   $('massResult').innerHTML=`<div class="result-title">Итог загрузки — арифметическая проверка</div><div class="mass-summary"><div class="metric"><small>Расчётная масса</small><strong>${total.toFixed(0)} кг</strong></div><div class="metric"><small>Коммерческая загрузка</small><strong>${commercial.toFixed(0)} кг</strong></div></div><div class="status-line ${issues.length?'warn':'good'}">${checks.map(x=>`<p>• ${x}</p>`).join('')}</div><div class="result-note">Не является разрешением на вылет. Не учитывает возможные более строгие ограничения конкретного самолёта, аэродрома, состояния ВПП, температуры, высоты и других условий. Значение центровки введено вручную по ЦГ; программа его не рассчитывает.</div>`;
 });
+
+// Multi-leg Navigation Log. All performance inputs are supplied by the pilot.
+const routeState = { legs: [newLeg()] };
+function newLeg(){ return {from:'',to:'',distance:'',track:'',variation:'',windDir:'',windSpeed:'',altitude:'',note:''}; }
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderLegs(){
+  $('routeLegCount').textContent = `${routeState.legs.length} ${routeState.legs.length===1?'участок':routeState.legs.length<5?'участка':'участков'}`;
+  $('routeLegs').innerHTML = routeState.legs.map((l,i)=>`<article class="leg-card" data-leg="${i}">
+    <div class="leg-head"><b>Участок ${i+1}</b>${routeState.legs.length>1?`<button type="button" data-remove-leg="${i}">Удалить</button>`:''}</div>
+    <div class="form-grid">
+      <div class="field"><label>От точки</label><input data-field="from" value="${esc(l.from)}" placeholder="Кучаны"></div>
+      <div class="field"><label>До точки</label><input data-field="to" value="${esc(l.to)}" placeholder="Поворотная точка"></div>
+      <div class="field"><label>Расстояние, км</label><input data-field="distance" type="number" min="0" step="0.1" value="${esc(l.distance)}" placeholder="км"></div>
+      <div class="field"><label>Истинный путевой угол, °</label><input data-field="track" type="number" min="0" max="360" step="1" value="${esc(l.track)}" placeholder="0–360"></div>
+      <div class="field"><label>Магнитное склонение, ° <span class="optional">В + / З −</span></label><input data-field="variation" type="number" step="0.1" value="${esc(l.variation)}" placeholder="Например, +10 или −5"></div>
+      <div class="field"><label>Ветер ОТ, °</label><input data-field="windDir" type="number" min="0" max="360" step="1" value="${esc(l.windDir)}" placeholder="0–360"></div>
+      <div class="field"><label>Скорость ветра, км/ч</label><input data-field="windSpeed" type="number" min="0" step="0.1" value="${esc(l.windSpeed)}" placeholder="0 если штиль"></div>
+      <div class="field"><label>Высота / эшелон</label><input data-field="altitude" value="${esc(l.altitude)}" placeholder="По плану"></div>
+    </div>
+    <label>Примечание / контрольная точка</label><input data-field="note" value="${esc(l.note)}" placeholder="Ориентир, частота, особенность участка">
+    <div class="leg-result" id="legPreview${i}">Параметры участка будут рассчитаны после заполнения.</div>
+  </article>`).join('');
+  document.querySelectorAll('[data-leg]').forEach(card=>card.querySelectorAll('[data-field]').forEach(input=>input.addEventListener('input',()=>{routeState.legs[Number(card.dataset.leg)][input.dataset.field]=input.value;})));
+  document.querySelectorAll('[data-remove-leg]').forEach(btn=>btn.addEventListener('click',()=>{routeState.legs.splice(Number(btn.dataset.removeLeg),1);renderLegs();}));
+}
+function readRouteInputs(){
+  document.querySelectorAll('[data-leg]').forEach(card=>card.querySelectorAll('[data-field]').forEach(input=>{routeState.legs[Number(card.dataset.leg)][input.dataset.field]=input.value;}));
+}
+$('addLeg').addEventListener('click',()=>{readRouteInputs();routeState.legs.push(newLeg());renderLegs();});
+function routeNumber(value, fallback=null){if(value===undefined||value===null||String(value).trim()==='')return fallback;const n=Number(value);return Number.isFinite(n)?n:NaN;}
+function calculateLeg(l,tas,flow){
+  const distance=routeNumber(l.distance), track=routeNumber(l.track), variation=routeNumber(l.variation,0);
+  const wd=routeNumber(l.windDir,0), ws=routeNumber(l.windSpeed,0);
+  if([distance,track,variation,wd,ws].some(Number.isNaN)||distance<=0||track<0||track>360||wd<0||wd>360||ws<0) throw new Error('Проверь расстояние, углы и ветер: значения должны быть в допустимом диапазоне.');
+  const rad=Math.PI/180, tr=((track%360)+360)%360, windTo=(wd+180)%360;
+  const rel=(windTo-tr)*rad;
+  const along=ws*Math.cos(rel), cross=ws*Math.sin(rel);
+  if(Math.abs(cross)>=tas) throw new Error('Боковая составляющая ветра равна или превышает TAS — векторное решение для заданных данных невозможно.');
+  const wca=Math.asin(-cross/tas)/rad;
+  const gs=tas*Math.cos(wca)+along;
+  if(gs<=0) throw new Error('Расчётная путевая скорость не положительна. Проверь исходные данные.');
+  const trueHeading=(tr+wca+360)%360;
+  const magneticHeading=(trueHeading-variation+360)%360;
+  const hours=distance/gs, fuel=flow===null?null:flow*hours;
+  return {distance,track:tr,variation,wd,ws,along,cross,wca,gs,trueHeading,magneticHeading,hours,fuel};
+}
+function showRouteCalculation(){
+  readRouteInputs();
+  const tas=routeNumber($('routeTas').value), flow=routeNumber($('routeFlow').value), onboard=routeNumber($('routeFuel').value), reserve=routeNumber($('routeReserve').value);
+  if(tas===null||tas<=0||Number.isNaN(tas)){ $('routeResult').className='result-card empty';$('routeResult').textContent='Введи положительную TAS в км/ч по выбранному режиму.';return; }
+  if(flow!==null&&(Number.isNaN(flow)||flow<0)){ $('routeResult').className='result-card empty';$('routeResult').textContent='Проверь расход топлива: значение должно быть неотрицательным.';return; }
+  if(onboard!==null&&(Number.isNaN(onboard)||onboard<0)||reserve!==null&&(Number.isNaN(reserve)||reserve<0)){ $('routeResult').className='result-card empty';$('routeResult').textContent='Проверь количество топлива и резерв.';return; }
+  try{
+    const rows=routeState.legs.map((l,i)=>({l,i,c:calculateLeg(l,tas,flow)}));
+    let totalTime=0,totalFuel=0,totalDistance=0,remaining=onboard;
+    const table=rows.map(({l,i,c})=>{
+      totalTime+=c.hours;totalDistance+=c.distance; if(c.fuel!==null)totalFuel+=c.fuel;
+      if(remaining!==null&&c.fuel!==null)remaining-=c.fuel;
+      const from=l.from||`Точка ${i+1}`,to=l.to||`Точка ${i+2}`;
+      $('legPreview'+i).textContent=`${fmt(c.gs,1)} км/ч GS · ${fmt(c.trueHeading,0)}° ИК · ${fmt(c.magneticHeading,0)}° МК · ${Math.floor(c.hours*60)} мин · ${c.fuel===null?'расход не задан':fmt(c.fuel,1)+' л'}`;
+      return `<tr><td>${esc(from)} → ${esc(to)}</td><td>${fmt(c.distance,1)}</td><td>${fmt(c.track,0)}°</td><td>${fmt(c.trueHeading,0)}°</td><td>${fmt(c.magneticHeading,0)}°</td><td>${fmt(c.gs,1)}</td><td>${Math.round(c.hours*60)} мин</td><td>${c.fuel===null?'—':fmt(c.fuel,1)}</td></tr>`;
+    }).join('');
+    const fuelKnown=flow!==null, totalMinutes=Math.round(totalTime*60), reserveKnown=reserve!==null&&remaining!==null&&fuelKnown;
+    const reserveText=reserveKnown?`Расчётный остаток ${fmt(remaining,1)} л; плановый резерв ${fmt(reserve,1)} л. ${remaining<reserve?'Остаток меньше введённого резерва.':'Сравнение выполнено только с введённым резервом.'}`:'Для сравнения остатка с резервом укажи топливо на борту, расход и плановый резерв.';
+    $('routeResult').className='result-card';
+    $('routeResult').innerHTML=`<div class="result-title">Navigation Log · ${esc($('routeFrom').value||'Вылет')} — ${esc($('routeTo').value||'Посадка')}</div>
+      <div class="route-table-wrap"><table class="route-table"><thead><tr><th>Участок</th><th>км</th><th>ИПУ</th><th>ИК</th><th>МК</th><th>GS</th><th>Время</th><th>Топливо, л</th></tr></thead><tbody>${table}</tbody></table></div>
+      <div class="route-total"><div class="metric"><small>Общее расстояние</small><strong>${fmt(totalDistance,1)} км</strong></div><div class="metric"><small>Расчётное время</small><strong>${Math.floor(totalMinutes/60)} ч ${totalMinutes%60} мин</strong></div><div class="metric"><small>Топливо по участкам</small><strong>${fuelKnown?fmt(totalFuel,1)+' л':'—'}</strong></div><div class="metric"><small>Расчётный остаток</small><strong>${remaining!==null&&fuelKnown?fmt(remaining,1)+' л':'—'}</strong></div></div>
+      <div class="result-note">${esc(reserveText)} Время и топливо рассчитаны для постоянной TAS, ветра и расхода на каждом участке. Набор/снижение, руление, запуск, ожидание, обходы, изменение режима и дополнительные резервы не включены. ИК/МК — расчётные направления для удержания заданного ИПУ в модели ветра.</div>`;
+  }catch(err){$('routeResult').className='result-card empty';$('routeResult').textContent=err.message;}
+}
+$('calcRoute').addEventListener('click',showRouteCalculation);
+function routePayload(){readRouteInputs();return {from:$('routeFrom').value,to:$('routeTo').value,fuel:$('routeFuel').value,reserve:$('routeReserve').value,tas:$('routeTas').value,flow:$('routeFlow').value,legs:routeState.legs};}
+$('saveRoute').addEventListener('click',()=>{localStorage.setItem('an2_navigation_log',JSON.stringify(routePayload()));$('routeResult').className='result-card';$('routeResult').textContent='План маршрута сохранён на этом устройстве.';});
+$('loadRoute').addEventListener('click',()=>{const saved=localStorage.getItem('an2_navigation_log');if(!saved){$('routeResult').className='result-card empty';$('routeResult').textContent='Сохранённый план не найден на этом устройстве.';return;}try{const p=JSON.parse(saved);$('routeFrom').value=p.from||'';$('routeTo').value=p.to||'';$('routeFuel').value=p.fuel??'';$('routeReserve').value=p.reserve??'';$('routeTas').value=p.tas??'';$('routeFlow').value=p.flow??'';routeState.legs=Array.isArray(p.legs)&&p.legs.length?p.legs:[newLeg()];renderLegs();$('routeResult').className='result-card empty';$('routeResult').textContent='План загружен. Нажми «Рассчитать весь маршрут» для пересчёта.';}catch(e){$('routeResult').className='result-card empty';$('routeResult').textContent='Не удалось прочитать сохранённый план.';}});
+$('clearRoute').addEventListener('click',()=>{if(!confirm('Очистить текущий маршрут?'))return;$('routeFrom').value='';$('routeTo').value='';$('routeFuel').value='';$('routeReserve').value='';$('routeTas').value='';$('routeFlow').value='';routeState.legs=[newLeg()];renderLegs();$('routeResult').className='result-card empty';$('routeResult').textContent='Маршрут очищен.';});
+renderLegs();
