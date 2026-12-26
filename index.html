@@ -33,6 +33,7 @@
           <button class="tile" data-go="wind"><span class="tile-icon">↗</span><b>Ветер</b><small>Боковая и продольная составляющие</small></button>
           <button class="tile" data-go="flight"><span class="tile-icon">⌁</span><b>Полёт</b><small>Время, скорость, топливо</small></button>
           <button class="tile" data-go="route"><span class="tile-icon">⌖</span><b>Маршрутный журнал</b><small>Участки, курсы, ветер, время и топливо</small></button>
+          <button class="tile" data-go="logbook"><span class="tile-icon">✈</span><b>Мой Logbook</b><small>Личный налёт по типам, ролям и годам</small></button>
           <button class="tile" data-go="loading"><span class="tile-icon">⚖</span><b>Загрузка</b><small>Масса и контроль центровки</small></button>
           <button class="tile" data-go="weather"><span class="tile-icon">☁</span><b>Погода</b><small>Расшифровка METAR / TAF</small></button>
           <button class="tile" data-go="checklist"><span class="tile-icon">✓</span><b>Чек-листы</b><small>Личный контроль подготовки</small></button>
@@ -169,6 +170,49 @@
           <div class="placeholder-row"><span>АН-2</span><div><b>Системы и оборудование</b><small>Справочная информация по мере наполнения</small></div></div>
           <div class="placeholder-row"><span>★</span><div><b>Избранное</b><small>Сохранённые пользователем заметки</small></div></div>
         </div>
+      </section>
+
+      <section id="logbook" class="view">
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Мой Logbook</h2><p>Личный налёт · история по годам и типам ВС</p></div></div>
+        <div class="notice"><b>Данные хранятся на этом устройстве</b><p>Внеси прошлый налёт годовыми итогами, а новые полёты записывай по одному. В общей статистике они суммируются, но не дублируются. Регулярно делай резервную копию.</p></div>
+        <div class="section-heading"><span>Общий налёт</span><small>Исторический + новые записи</small></div>
+        <div id="logbookSummary" class="log-summary"></div>
+        <div class="section-heading"><span>Добавить прошлый налёт</span><small>По годам</small></div>
+        <div class="panel">
+          <p class="form-help">Для каждого года и типа самолёта внеси суммарное время. Например: 2021 · Ан-2 · КВС · 125 ч 30 мин. Если за год летал на двух типах, добавь две отдельные записи.</p>
+          <div class="form-grid">
+            <div class="field"><label for="histYear">Год</label><input id="histYear" type="number" min="1950" max="2100" placeholder="2021"></div>
+            <div class="field"><label for="histAircraft">Тип ВС</label><select id="histAircraft"><option value="Ан-2">Ан-2</option><option value="Cessna">Cessna</option><option value="Другой">Другой</option></select></div>
+            <div class="field"><label for="histOtherAircraft">Другой тип ВС</label><input id="histOtherAircraft" placeholder="Например, Як-18Т" disabled></div>
+            <div class="field"><label for="histRole">Роль</label><select id="histRole"><option value="КВС">КВС</option><option value="Второй пилот">Второй пилот</option><option value="С инструктором">С инструктором</option><option value="Другая">Другая</option></select></div>
+            <div class="field"><label for="histHours">Часы</label><input id="histHours" type="number" min="0" step="1" placeholder="125"></div>
+            <div class="field"><label for="histMinutes">Минуты</label><input id="histMinutes" type="number" min="0" max="59" step="1" value="0"></div>
+          </div>
+          <label class="wide-label" for="histNote">Примечание (необязательно)</label><input id="histNote" class="wide-input" placeholder="Например, данные из старой лётной книжки">
+          <button id="addHistorical" class="primary-btn full">＋ Добавить годовой налёт</button>
+        </div>
+        <div class="section-heading"><span>Записать новый полёт</span><small>По каждой записи</small></div>
+        <div class="panel">
+          <div class="form-grid">
+            <div class="field"><label for="flightDate">Дата</label><input id="flightDate" type="date"></div>
+            <div class="field"><label for="flightAircraft">Тип ВС</label><select id="flightAircraft"><option value="Ан-2">Ан-2</option><option value="Cessna">Cessna</option><option value="Другой">Другой</option></select></div>
+            <div class="field"><label for="flightOtherAircraft">Другой тип ВС</label><input id="flightOtherAircraft" placeholder="Например, Як-18Т" disabled></div>
+            <div class="field"><label for="flightRole">Роль</label><select id="flightRole"><option value="КВС">КВС</option><option value="Второй пилот">Второй пилот</option><option value="С инструктором">С инструктором</option><option value="Другая">Другая</option></select></div>
+            <div class="field"><label for="flightHours">Часы</label><input id="flightHours" type="number" min="0" step="1" placeholder="1"></div>
+            <div class="field"><label for="flightMinutes">Минуты</label><input id="flightMinutes" type="number" min="0" max="59" step="1" value="0"></div>
+            <div class="field"><label for="flightFrom">Откуда</label><input id="flightFrom" placeholder="Аэродром вылета"></div>
+            <div class="field"><label for="flightTo">Куда</label><input id="flightTo" placeholder="Аэродром посадки"></div>
+            <div class="field"><label for="flightRegistration">Бортовой номер</label><input id="flightRegistration" placeholder="RA-...."></div>
+          </div>
+          <label class="wide-label" for="flightNote">Примечание</label><input id="flightNote" class="wide-input" placeholder="Маршрут, задание или особенности полёта">
+          <button id="addFlight" class="primary-btn full">＋ Сохранить полёт</button>
+        </div>
+        <div class="section-heading"><span>Налёт по годам</span><small>Сводная таблица</small></div>
+        <div id="logbookYears" class="panel log-table-wrap"></div>
+        <div class="section-heading"><span>Последние записи</span><small id="logbookCount">0 записей</small></div>
+        <div id="logbookEntries" class="log-entries"></div>
+        <div class="section-heading"><span>Резервная копия</span><small>Перенос на другое устройство</small></div>
+        <div class="panel backup-actions"><button id="exportLogbook" class="secondary-btn">Экспорт JSON</button><button id="exportLogbookCsv" class="secondary-btn">Экспорт CSV</button><button id="importLogbookBtn" class="secondary-btn">Импорт копии</button><input id="importLogbookFile" type="file" accept="application/json,.json" hidden><button id="clearLogbook" class="danger-btn">Удалить все данные Logbook</button><p class="form-help">Экспортируй JSON перед сменой телефона или очисткой данных браузера. CSV удобно открыть в таблице.</p></div>
       </section>
     </main>
 
