@@ -197,13 +197,37 @@
             <div class="field"><label for="flightDate">Дата</label><input id="flightDate" type="date"></div>
             <div class="field"><label for="flightAircraft">Тип ВС</label><select id="flightAircraft"><option value="Ан-2">Ан-2</option><option value="Cessna">Cessna</option><option value="Другой">Другой</option></select></div>
             <div class="field"><label for="flightOtherAircraft">Другой тип ВС</label><input id="flightOtherAircraft" placeholder="Например, Як-18Т" disabled></div>
-            <div class="field"><label for="flightRole">Роль</label><select id="flightRole"><option value="КВС">КВС</option><option value="Второй пилот">Второй пилот</option><option value="С инструктором">С инструктором</option><option value="Другая">Другая</option></select></div>
-            <div class="field"><label for="flightHours">Часы</label><input id="flightHours" type="number" min="0" step="1" placeholder="1"></div>
-            <div class="field"><label for="flightMinutes">Минуты</label><input id="flightMinutes" type="number" min="0" max="59" step="1" value="0"></div>
+            <div class="field"><label for="flightRole">Роль в экипаже</label><select id="flightRole"><option value="PIC">PIC · КВС</option><option value="SIC">SIC · второй пилот</option><option value="Dual">Dual · с инструктором</option><option value="Instructor">Instructor · инструктор</option></select></div>
+            <div class="field"><label for="flightHours">Учётное время · часы</label><input id="flightHours" type="number" min="0" step="1" placeholder="1"></div>
+            <div class="field"><label for="flightMinutes">Учётное время · минуты</label><input id="flightMinutes" type="number" min="0" max="59" step="1" value="0"></div>
             <div class="field"><label for="flightFrom">Откуда</label><input id="flightFrom" placeholder="Аэродром вылета"></div>
             <div class="field"><label for="flightTo">Куда</label><input id="flightTo" placeholder="Аэродром посадки"></div>
             <div class="field"><label for="flightRegistration">Бортовой номер</label><input id="flightRegistration" placeholder="RA-...."></div>
           </div>
+          <div class="log-subsection">
+            <h4>Времена и продолжительность</h4>
+            <p class="form-help">Введи местное время по записи. Продолжительность Block и Air будет рассчитана автоматически. Учётное время остаётся отдельным полем — вноси его по принятому у тебя правилу учёта.</p>
+            <div class="form-grid">
+              <div class="field"><label for="flightBlockOff">Block Off</label><input id="flightBlockOff" type="time"></div>
+              <div class="field"><label for="flightTakeoff">Take-off</label><input id="flightTakeoff" type="time"></div>
+              <div class="field"><label for="flightLanding">Landing</label><input id="flightLanding" type="time"></div>
+              <div class="field"><label for="flightBlockOn">Block On</label><input id="flightBlockOn" type="time"></div>
+            </div>
+            <div id="flightTimePreview" class="time-preview">Заполни времена, чтобы увидеть Block Time и Air Time.</div>
+          </div>
+          <div class="log-subsection">
+            <h4>Условия и посадки</h4>
+            <div class="log-flags">
+              <label><input id="flightDay" type="checkbox" checked> Day</label>
+              <label><input id="flightNight" type="checkbox"> Night</label>
+              <label><input id="flightIfr" type="checkbox"> IFR</label>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="flightDayLandings">Дневные посадки</label><input id="flightDayLandings" type="number" min="0" step="1" value="1"></div>
+              <div class="field"><label for="flightNightLandings">Ночные посадки</label><input id="flightNightLandings" type="number" min="0" step="1" value="0"></div>
+            </div>
+          </div>
+          <label class="wide-label" for="flightCrew">Экипаж (необязательно)</label><input id="flightCrew" class="wide-input" placeholder="Фамилия, имя · роль; через запятую">
           <label class="wide-label" for="flightNote">Примечание</label><input id="flightNote" class="wide-input" placeholder="Маршрут, задание или особенности полёта">
           <button id="addFlight" class="primary-btn full">＋ Сохранить полёт</button>
         </div>

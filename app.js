@@ -204,16 +204,51 @@ function addHistorical(){
   logbook.history.push({id:Date.now()+Math.random(),year,aircraft,role,total,note:$('histNote').value.trim()});
   ['histHours','histMinutes','histNote'].forEach(id=>$(id).value='');$('histMinutes').value='0';saveLogbook();
 }
+function timeOfDayMinutes(id){
+  const value=$(id).value;
+  if(!value)return null;
+  const [h,m]=value.split(':').map(Number);
+  return h*60+m;
+}
+function durationBetween(startId,endId){
+  const start=timeOfDayMinutes(startId),end=timeOfDayMinutes(endId);
+  if(start===null&&end===null)return {value:null,partial:false};
+  if(start===null||end===null)return {value:null,partial:true};
+  return {value:(end-start+1440)%1440,partial:false};
+}
+function updateFlightTimePreview(){
+  const block=durationBetween('flightBlockOff','flightBlockOn');
+  const air=durationBetween('flightTakeoff','flightLanding');
+  const parts=[];
+  if(block.partial||air.partial){$('flightTimePreview').textContent='Для расчёта продолжительности заполни обе отметки соответствующей пары.';return;}
+  if(block.value!==null)parts.push('Block Time: '+minutesText(block.value));
+  if(air.value!==null)parts.push('Air Time: '+minutesText(air.value));
+  $('flightTimePreview').textContent=parts.length?parts.join('  ·  '):'Заполни времена, чтобы увидеть Block Time и Air Time.';
+}
+['flightBlockOff','flightTakeoff','flightLanding','flightBlockOn'].forEach(id=>$(id).addEventListener('change',updateFlightTimePreview));
 function addFlight(){
-  const date=$('flightDate').value,aircraft=getAircraft('flight'),role=$('flightRole').value,total=readDuration('flightHours','flightMinutes');
-  if(!date||!aircraft||total===null||total<=0){alert('Укажи дату, тип самолёта и продолжительность полёта.');return;}
-  logbook.flights.push({id:Date.now()+Math.random(),date,year:Number(date.slice(0,4)),aircraft,role,total,from:$('flightFrom').value.trim(),to:$('flightTo').value.trim(),registration:$('flightRegistration').value.trim(),note:$('flightNote').value.trim()});
-  ['flightHours','flightMinutes','flightFrom','flightTo','flightRegistration','flightNote'].forEach(id=>$(id).value='');$('flightMinutes').value='0';saveLogbook();
+  const date=$('flightDate').value,aircraft=getAircraft('flight'),role=$('flightRole').value;
+  let total=readDuration('flightHours','flightMinutes');
+  if($('flightHours').value.trim()===''&&($('flightMinutes').value.trim()===''||$('flightMinutes').value.trim()==='0'))total=null;
+  const block=durationBetween('flightBlockOff','flightBlockOn'),air=durationBetween('flightTakeoff','flightLanding');
+  const dayLandings=Number($('flightDayLandings').value||0),nightLandings=Number($('flightNightLandings').value||0);
+  if(block.partial||air.partial){alert('Для расчёта Block Time и Air Time заполни обе отметки времени в каждой используемой паре.');return;}
+  if(total===null&&air.value!==null)total=air.value;
+  if(!date||!aircraft||total===null||total<=0){alert('Укажи дату, тип ВС и учётное время. Если учётное время не вводишь вручную, заполни Take-off и Landing.');return;}
+  if(!Number.isInteger(dayLandings)||dayLandings<0||!Number.isInteger(nightLandings)||nightLandings<0){alert('Количество посадок должно быть целым неотрицательным числом.');return;}
+  const flight={id:Date.now()+Math.random(),date,year:Number(date.slice(0,4)),aircraft,role,total,
+    from:$('flightFrom').value.trim(),to:$('flightTo').value.trim(),registration:$('flightRegistration').value.trim(),note:$('flightNote').value.trim(),
+    blockOff:$('flightBlockOff').value||null,takeoff:$('flightTakeoff').value||null,landing:$('flightLanding').value||null,blockOn:$('flightBlockOn').value||null,
+    blockTime:block.value,airTime:air.value,day: $('flightDay').checked,night:$('flightNight').checked,ifr:$('flightIfr').checked,
+    dayLandings,nightLandings,crew:$('flightCrew').value.trim()};
+  logbook.flights.push(flight);
+  ['flightHours','flightMinutes','flightFrom','flightTo','flightRegistration','flightNote','flightCrew','flightBlockOff','flightTakeoff','flightLanding','flightBlockOn'].forEach(id=>$(id).value='');
+  $('flightMinutes').value='0';$('flightDay').checked=true;$('flightNight').checked=false;$('flightIfr').checked=false;$('flightDayLandings').value='1';$('flightNightLandings').value='0';updateFlightTimePreview();saveLogbook();
 }
 function aggregateLogbook(){
   const rows=[];logbook.history.forEach(x=>rows.push({...x,source:'history'}));logbook.flights.forEach(x=>rows.push({...x,source:'flight'}));
   const byType={},byYear={};let grand=0,pic=0;
-  rows.forEach(x=>{const key=x.aircraft+'|'+x.role;byType[key]=(byType[key]||0)+x.total;const y=String(x.year);byYear[y]??={};byYear[y][key]=(byYear[y][key]||0)+x.total;grand+=x.total;if(x.role==='КВС')pic+=x.total;});
+  rows.forEach(x=>{const key=x.aircraft+'|'+x.role;byType[key]=(byType[key]||0)+x.total;const y=String(x.year);byYear[y]??={};byYear[y][key]=(byYear[y][key]||0)+x.total;grand+=x.total;if(x.role==='КВС'||x.role==='PIC')pic+=x.total;});
   return {rows,byType,byYear,grand,pic};
 }
 function renderLogbook(){
@@ -224,14 +259,14 @@ function renderLogbook(){
   $('logbookYears').innerHTML=years.length?`<table class="log-table"><thead><tr><th>Год</th>${keys.map(k=>`<th>${logEsc(k.replace('|',' · '))}</th>`).join('')}<th>Итого</th></tr></thead><tbody>${years.map(y=>{const total=Object.values(a.byYear[y]).reduce((s,v)=>s+v,0);return `<tr><td>${y}</td>${keys.map(k=>`<td>${a.byYear[y][k]?minutesText(a.byYear[y][k]):'—'}</td>`).join('')}<td>${minutesText(total)}</td></tr>`;}).join('')}<tr><td>ВСЕГО</td>${keys.map(k=>`<td>${a.byType[k]?minutesText(a.byType[k]):'—'}</td>`).join('')}<td>${minutesText(a.grand)}</td></tr></tbody></table>`:'<div class="empty-log">Пока нет записей. Сначала внеси исторический налёт или добавь новый полёт.</div>';
   const entries=[...logbook.flights.map(x=>({...x,kind:'flight'})),...logbook.history.map(x=>({...x,kind:'history'}))].sort((x,y)=>(y.date||String(y.year)).localeCompare(x.date||String(x.year)));
   $('logbookCount').textContent=`${logbook.flights.length} полётов · ${logbook.history.length} годовых итогов`;
-  $('logbookEntries').innerHTML=entries.length?entries.map(x=>`<div class="log-entry"><div class="log-entry-head"><div><b>${x.kind==='flight'?logEsc(x.date):'Итог за '+x.year} · ${logEsc(x.aircraft)}</b><small>${logEsc(x.role)}${x.kind==='flight'?(x.from||x.to?' · '+logEsc(x.from||'—')+' → '+logEsc(x.to||'—'):'')+(x.registration?' · '+logEsc(x.registration):''):''}${x.note?' · '+logEsc(x.note):''}</small></div><strong>${minutesText(x.total)}</strong></div><div class="log-entry-actions"><button class="delete" data-log-delete="${x.kind}" data-log-id="${x.id}">Удалить запись</button></div></div>`).join(''):'<div class="empty-log">Записей пока нет.</div>';
+  $('logbookEntries').innerHTML=entries.length?entries.map(x=>{const details=[];if(x.kind==='flight'){if(x.from||x.to)details.push(logEsc(x.from||'—')+' → '+logEsc(x.to||'—'));if(x.registration)details.push(logEsc(x.registration));if(x.blockTime!==null&&x.blockTime!==undefined)details.push('Block '+minutesText(x.blockTime));if(x.airTime!==null&&x.airTime!==undefined)details.push('Air '+minutesText(x.airTime));const tags=[x.day?'Day':'',x.night?'Night':'',x.ifr?'IFR':''].filter(Boolean);if(tags.length)details.push(tags.join(' / '));if(x.dayLandings||x.nightLandings)details.push('Посадки: '+(x.dayLandings||0)+' дн. / '+(x.nightLandings||0)+' ноч.');if(x.crew)details.push('Экипаж: '+logEsc(x.crew));}if(x.note)details.push(logEsc(x.note));return `<div class="log-entry"><div class="log-entry-head"><div><b>${x.kind==='flight'?logEsc(x.date):'Итог за '+x.year} · ${logEsc(x.aircraft)}</b><small>${logEsc(x.role)}${details.length?' · '+details.join(' · '):''}</small></div><strong>${minutesText(x.total)}</strong></div><div class="log-entry-actions"><button class="delete" data-log-delete="${x.kind}" data-log-id="${x.id}">Удалить запись</button></div></div>`;}).join(''):'<div class="empty-log">Записей пока нет.</div>';
   document.querySelectorAll('[data-log-delete]').forEach(btn=>btn.addEventListener('click',()=>{if(!confirm('Удалить эту запись из Logbook?'))return;const arr=btn.dataset.logDelete==='flight'?'flights':'history';logbook[arr]=logbook[arr].filter(x=>String(x.id)!==btn.dataset.logId);saveLogbook();}));
 }
 $('addHistorical').addEventListener('click',addHistorical);$('addFlight').addEventListener('click',addFlight);
 $('flightDate').value=new Date().toISOString().slice(0,10);
 $('exportLogbook').addEventListener('click',()=>downloadLogbook(JSON.stringify({version:1,exportedAt:new Date().toISOString(),...logbook},null,2),'an2-pilot-logbook-backup.json','application/json'));
 function downloadLogbook(data,name,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-$('exportLogbookCsv').addEventListener('click',()=>{const rows=[['Вид записи','Дата/год','Тип ВС','Роль','Часы','Минуты','Откуда','Куда','Бортовой номер','Примечание']];logbook.history.forEach(x=>rows.push(['Годовой итог',x.year,x.aircraft,x.role,Math.floor(x.total/60),x.total%60,'','','',x.note||'']));logbook.flights.forEach(x=>rows.push(['Полёт',x.date,x.aircraft,x.role,Math.floor(x.total/60),x.total%60,x.from||'',x.to||'',x.registration||'',x.note||'']));const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');downloadLogbook(csv,'an2-pilot-logbook.csv','text/csv;charset=utf-8');});
+$('exportLogbookCsv').addEventListener('click',()=>{const rows=[['Вид записи','Дата/год','Тип ВС','Роль','Учётные минуты','Откуда','Куда','Бортовой номер','Block Off','Take-off','Landing','Block On','Block Time, мин','Air Time, мин','Day','Night','IFR','Дневные посадки','Ночные посадки','Экипаж','Примечание']];logbook.history.forEach(x=>rows.push(['Годовой итог',x.year,x.aircraft,x.role,x.total,'','','','','','','','','','','','','','','',x.note||'']));logbook.flights.forEach(x=>rows.push(['Полёт',x.date,x.aircraft,x.role,x.total,x.from||'',x.to||'',x.registration||'',x.blockOff||'',x.takeoff||'',x.landing||'',x.blockOn||'',x.blockTime??'',x.airTime??'',x.day?'Да':'Нет',x.night?'Да':'Нет',x.ifr?'Да':'Нет',x.dayLandings??'',x.nightLandings??'',x.crew||'',x.note||'']));const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');downloadLogbook(csv,'an2-pilot-logbook.csv','text/csv;charset=utf-8');});
 $('importLogbookBtn').addEventListener('click',()=>$('importLogbookFile').click());
 $('importLogbookFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.history)||!Array.isArray(data.flights))throw new Error('bad');if(!confirm('Импорт заменит текущие данные Logbook. Продолжить?'))return;logbook={history:data.history,flights:data.flights};saveLogbook();alert('Резервная копия импортирована.');}catch(err){alert('Не удалось импортировать файл. Выбери JSON-копию Logbook.');}e.target.value='';});
 $('clearLogbook').addEventListener('click',()=>{if(!confirm('Удалить ВСЕ записи Logbook на этом устройстве? Сначала рекомендуется экспортировать резервную копию.'))return;logbook={history:[],flights:[]};saveLogbook();});
