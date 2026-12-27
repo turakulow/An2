@@ -186,3 +186,6 @@ button:active{transform:scale(.975)}
  .nav-item small{font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Swipe navigation */
+main{touch-action:pan-y}.topbar{padding-bottom:18px}.topbar h1,.subhead{display:none}

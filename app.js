@@ -2,10 +2,30 @@ const $ = id => document.getElementById(id);
 const views = [...document.querySelectorAll('.view')];
 function go(id){
   views.forEach(v=>v.classList.toggle('active',v.id===id));
-  document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===id));
+  document.querySelectorAll('.bottom-nav [data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===id));
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+
+// Переключение разделов горизонтальным свайпом.
+let swipeStartX=0, swipeStartY=0;
+const main=document.querySelector('main');
+main.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1)return;
+  swipeStartX=e.touches[0].clientX;
+  swipeStartY=e.touches[0].clientY;
+},{passive:true});
+main.addEventListener('touchend',e=>{
+  if(!swipeStartX||!e.changedTouches.length)return;
+  const dx=e.changedTouches[0].clientX-swipeStartX;
+  const dy=e.changedTouches[0].clientY-swipeStartY;
+  swipeStartX=0;swipeStartY=0;
+  if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.25)return;
+  if(e.target.closest('input,textarea,select,[contenteditable="true"]'))return;
+  const activeIndex=views.findIndex(v=>v.classList.contains('active'));
+  const nextIndex=activeIndex+(dx<0?1:-1);
+  if(nextIndex>=0&&nextIndex<views.length)go(views[nextIndex].id);
+},{passive:true});
 
 const num = id => Number($(id).value);
 const fmt = (n,d=1) => Number(n).toFixed(d);
