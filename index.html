@@ -67,13 +67,25 @@
       </section>
 
       <section id="weather" class="view">
-        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Метео-помощник</h2><p>Быстрый разбор METAR / TAF</p></div></div>
-        <div class="panel">
-          <label>Вставь METAR или TAF</label>
-          <textarea id="metarInput" rows="4" placeholder="Например: UUUU 251030Z 24006MPS 9999 SCT020 02/M01 Q1006"></textarea>
-          <button id="metarParse" class="primary-btn full">Разобрать основные группы</button>
+        <div class="page-title"><button class="back" data-go="home">‹</button><div><h2>Метеоанализ</h2><p>METAR · TAF · GAMET</p></div></div>
+        <div class="panel weather-panel">
+          <div class="weather-heading"><b>01 / Аэродромная погода</b><span>METAR / TAF</span></div>
+          <label>Вставь полную строку METAR или TAF</label>
+          <textarea id="metarInput" rows="4" placeholder="Например: UUUU 281200Z 24006MPS 9999 SCT020 02/M01 Q1006"></textarea>
+          <button id="metarParse" class="primary-btn full">Выполнить подробный разбор</button>
         </div>
-        <div id="metarResult" class="result-card empty">Покажет распознанные группы. Автоматическая расшифровка не заменяет официальную метеосводку.</div>
+        <div id="metarResult" class="result-card empty">Здесь появится разбор всех распознанных групп, изменений прогноза и метеорологических рисков.</div>
+        <div class="panel weather-panel gamet-panel">
+          <div class="weather-heading"><b>02 / Районный прогноз</b><span>GAMET</span></div>
+          <label>Вставь полный текст GAMET</label>
+          <textarea id="gametInput" rows="9" placeholder="USSV GAMET VALID ...
+SECN I
+...
+SECN II
+..."></textarea>
+          <button id="gametParse" class="primary-btn full">Расшифровать GAMET подробно</button>
+        </div>
+        <div id="gametResult" class="result-card empty">Разбор опасных явлений, облачности, обледенения, турбулентности, ветра и температуры по высотам, нулевой изотермы и QNH.</div>
       </section>
 
       <section id="checklist" class="view">
